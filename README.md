@@ -10,8 +10,8 @@ The tool is designed to facilitate metabolic phenotyping, methodological reprodu
 
 ## Online Tool
 
-- Web application: [GitHub Pages URL]
-- Versioned archive: [Zenodo DOI]
+- Web application: https://github.com/xuanyuanyingxue/preconception-phenotype/
+- Versioned archive: https://doi.org/10.5281/zenodo.25033846
 - Version: 1.0.0
 
 ## Phenotype Classification
