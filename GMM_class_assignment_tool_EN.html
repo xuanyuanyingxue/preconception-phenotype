@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preconception Glucose–Insulin Phenotype Classifier</title>
+<style>
+  :root { --t1:#1F77B4; --t2:#FF7F0E; --t3:#2CA02C; --t4:#D62728;
+          --ink:#263746; --muted:#687681; --teal:#426879; --line:#d9e0e4; --bg:#f7f8f9;
+          --good:#527d68; --warn:#98733c; --bad:#9a5b5b; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: var(--ink); background: var(--bg);
+         margin: 0; font-size: 15px; line-height: 1.5; }
+  header { background: #fff; border-bottom: 1px solid #dce2e6; padding: 22px max(22px, calc((100vw - 960px)/2)); }
+  header h1 { font-size: clamp(21px, 2.6vw, 30px); font-weight: 650; letter-spacing: -0.45px; margin: 7px 0 5px; }
+  header p { color: var(--muted); font-size: 14px; margin: 0; }
+  .eyebrow { font-size: 10px; letter-spacing: 1.25px; text-transform: uppercase; font-weight: 700; color: #71808a; }
+  .wrap { max-width: 960px; margin: 20px auto; padding: 0 22px 40px; }
+  .card { background: #fff; border: 1px solid #dce2e6; border-radius: 6px; padding: 19px; margin-bottom: 16px; }
+  .card h2 { font-size: 19px; font-weight: 650; letter-spacing: -0.15px; color: #273947; margin: 0 0 10px; }
+  .ref { color: var(--muted); font-size: 12px; font-weight: 400; }
+  h2.big { font-size: 24px; font-weight: 700; color: #1f2a33; letter-spacing: -0.3px; margin: 0 0 6px; }
+  .lead { font-size: 15px; color: #5a6b76; margin: 0 0 14px; line-height: 1.55; }
+  table.in { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  table.in th, table.in td { text-align: center; padding: 4px 5px; font-size: 13.5px; }
+  table.in th { color: #3d4f5c; font-weight: 600; vertical-align: bottom; padding-bottom: 8px; }
+  table.in th .sub2 { display: block; font-size: 12px; color: #7a8c96; font-weight: 400; }
+  table.in td.rowlab { text-align: left; font-weight: 600; color: #1f2a33; font-size: 14.5px; width: 17%; }
+  table.in td.rowlab .unit2 { display: block; font-size: 12px; color: #7a8c96; font-weight: 400; }
+  table.in input { width: 100%; padding: 10px 8px; font-size: 15px; border: 1px solid #d5dde2; border-radius: 9px; text-align: center; color: var(--ink); background: #fff; }
+  table.in input::placeholder { color: #c3ccd2; }
+  table.in input:focus { outline: 2px solid #9bc9cb; border-color: var(--teal); }
+  .btns { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; font-weight: 650; padding: 9px 18px; font-size: 14.5px; border-radius: 8px; border: 1px solid var(--teal); background: #fff; color: var(--teal); cursor: pointer; }
+  button.primary { background: var(--teal); color: #fff; }
+  button.primary:disabled { background: #e3e8eb; border-color: #e3e8eb; color: #8a97a0; cursor: not-allowed; }
+  button.ghost { border-color: #c7d0d6; color: #3d4f5c; }
+  button:hover:not(:disabled) { filter: brightness(0.94); }
+  .exbtn { font-size: 12.5px; padding: 7px 12px; border-color: #c7d0d6; color: #3d4f5c; }
+  .infostrip { border-top: 1px solid #e7ecef; margin-top: 16px; padding-top: 13px; font-size: 13.5px; color: #5a6b76; display: flex; gap: 9px; align-items: flex-start; line-height: 1.5; }
+  .infostrip .ic { flex: 0 0 auto; width: 17px; height: 17px; border: 1.6px solid #8a97a0; border-radius: 50%; color: #8a97a0; font-size: 11px; font-weight: 700; text-align: center; line-height: 15px; margin-top: 1px; }
+  .hidden { display: none; }
+  .classresult { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .bigclass { font-size: 34px; font-weight: 800; padding: 10px 22px; border-radius: 8px; color: #fff; }
+  .clsdesc { font-size: 14px; line-height: 1.5; }
+  .probrow { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+  .probrow .lab { width: 34px; font-weight: 700; }
+  .bar { height: 16px; border-radius: 4px; min-width: 2px; }
+  .probwrap { flex: 1; background: #eaf0f2; border-radius: 4px; overflow: hidden; height: 16px; }
+  .probnum { width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
+  .warn { background: #fff5e5; border: 1px solid #e8d9bd; border-left: 3px solid var(--warn); color: #6b5326;
+          border-radius: 4px; padding: 10px 13px; font-size: 13px; margin-top: 10px; }
+  .info { background: #eef4f5; border: 1px solid #d3e0e4; border-left: 3px solid var(--teal); color: #3d5563;
+          border-radius: 4px; padding: 10px 13px; font-size: 13px; margin-top: 10px; }
+  table.idx { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.idx th, table.idx td { border-bottom: 1px solid #e2e7ea; padding: 6px 8px; text-align: left; }
+  table.idx th { color: #64727c; font-weight: 700; }
+  table.idx td.v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  svg text { font-family: inherit; }
+  .legend { font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 16px; height: 3px; background: var(--c); margin-right: 4px; vertical-align: middle; }
+  /* outcomes heatmap */
+  .tablewrap { overflow-x: auto; }
+  table.hm { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: fixed; margin-top: 6px; }
+  table.hm th, table.hm td { border: 1px solid #e7ecef; padding: 9px 8px; text-align: center; vertical-align: middle; }
+  table.hm th { color: #344653; font-weight: 700; font-size: 12.5px; }
+  table.hm th:first-child, table.hm td:first-child { text-align: left; width: 21%; font-weight: 700; color: #344653; }
+  table.hm td b { font-size: 14.5px; font-variant-numeric: tabular-nums; color: #344653; display: block; }
+  table.hm td .nn { font-size: 10.5px; color: #77838c; font-variant-numeric: tabular-nums; }
+  table.hm th .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  table.hm td.hl, table.hm th.hl { box-shadow: inset 0 0 0 2.5px var(--hlc); }
+  .footnote { margin: 10px 0 0; color: #77838c; font-size: 11px; line-height: 1.5; }
+  .mine-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+  .mine-cell { background: #f1f4f6; border-radius: 5px; padding: 9px 11px; border-top: 3px solid var(--hlc, #426879); }
+  .mine-cell span { font-size: 11px; color: var(--muted); display: block; }
+  .mine-cell strong { font-size: 19px; font-variant-numeric: tabular-nums; color: #344653; display: block; margin: 2px 0 1px; }
+  .mine-cell small { font-size: 10px; color: #77838c; font-variant-numeric: tabular-nums; }
+  @media(max-width:620px){ .mine-grid { grid-template-columns: repeat(2,1fr); } }
+  .cohort { margin: 0 0 4px; color: #65737d; font-size: 13px; }
+  .cohort b { color: #344653; }
+  /* method + declaration */
+  .foot { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .declare { border-top: 1px solid #e0e5e8; margin-top: 6px; padding: 14px 2px 6px; font-size: 12.5px; color: #4d5d67; line-height: 1.65; }
+  .declare .drow { margin: 5px 0; }
+  .declare b { color: #344653; }
+  .declare .lnk { color: var(--teal); font-weight: 650; }
+  .declare .ver { color: #8a97a0; font-size: 11.5px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Preconception metabolic phenotyping · Research tool</div>
+  <h1>Preconception Glucose–Insulin Phenotype Classifier</h1>
+  <p>OGTT-based identification of four metabolic phenotypes (T1–T4) using a Gaussian mixture model</p>
+</header>
+<div class="wrap">
+
+<div class="card">
+  <h2 class="big">1. Enter preconception OGTT measurements</h2>
+  <p class="lead">Enter glucose and insulin concentrations at the available time points. At least two measurements are required; complete five-point OGTT data are recommended.</p>
+  <table class="in">
+    <tr><th></th><th>0 min<span class="sub2">Fasting</span></th><th>30 min</th><th>60 min</th><th>120 min</th><th>180 min</th></tr>
+    <tr><td class="rowlab">Glucose<span class="unit2">mmol/L</span></td>
+      <td><input id="g0" type="number" step="0.01" min="0" placeholder="—"></td><td><input id="g30" type="number" step="0.01" min="0" placeholder="—"></td>
+      <td><input id="g60" type="number" step="0.01" min="0" placeholder="—"></td><td><input id="g120" type="number" step="0.01" min="0" placeholder="—"></td>
+      <td><input id="g180" type="number" step="0.01" min="0" placeholder="—"></td></tr>
+    <tr><td class="rowlab">Insulin<span class="unit2">µIU/mL</span></td>
+      <td><input id="i0" type="number" step="0.01" min="0" placeholder="—"></td><td><input id="i30" type="number" step="0.01" min="0" placeholder="—"></td>
+      <td><input id="i60" type="number" step="0.01" min="0" placeholder="—"></td><td><input id="i120" type="number" step="0.01" min="0" placeholder="—"></td>
+      <td><input id="i180" type="number" step="0.01" min="0" placeholder="—"></td></tr>
+  </table>
+  <div class="btns">
+    <button class="primary" id="runbtn" onclick="run()" disabled>Identify phenotype</button>
+    <button class="ghost" onclick="clearAll()">Reset</button>
+    <span class="ref">Examples:</span>
+    <button class="exbtn" onclick="loadExample(1)">T1</button>
+    <button class="exbtn" onclick="loadExample(2)">T2</button>
+    <button class="exbtn" onclick="loadExample(3)">T3</button>
+    <button class="exbtn" onclick="loadExample(4)">T4</button>
+  </div>
+  <div style="margin-top:8px"><button class="exbtn" onclick="loadExample(5)">No 180-min data</button></div>
+  <div class="infostrip"><span class="ic">i</span><span>Leave unavailable measurements blank. Incomplete data may increase classification uncertainty.</span></div>
+</div>
+
+<div id="result" class="hidden">
+
+<div class="card">
+  <h2>2 · Classification result</h2>
+  <div class="classresult">
+    <div id="bigclass" class="bigclass">–</div>
+    <div class="clsdesc">
+      <div id="clsname" style="font-weight:700"></div>
+      <div id="clsdesc"></div>
+      <div id="clsn" class="ref"></div>
+    </div>
+  </div>
+  <div id="probs" style="margin-top:12px"></div>
+  <div id="warnbox"></div>
+</div>
+
+<div class="card">
+  <h2>3 · Curve comparison <span class="ref">dashed = class median curves; solid black = patient</span></h2>
+  <div id="plot"></div>
+  <div class="legend">
+    <span style="--c:var(--t1)">T1</span><span style="--c:var(--t2)">T2</span>
+    <span style="--c:var(--t3)">T3</span><span style="--c:var(--t4)">T4</span>
+    <span style="--c:#111">Patient</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4 · Derived metabolic indices <span class="ref">computed per the manuscript formulas; shown as — when inputs are insufficient</span></h2>
+  <table class="idx">
+    <tr><th>Index</th><th>Value</th><th>Note</th></tr>
+    <tbody id="idxbody"></tbody>
+  </table>
+</div>
+
+</div>
+
+<div class="card">
+  <div class="eyebrow">Derivation cohort</div>
+  <h2 style="margin-top:4px">Observed pregnancy outcomes by class</h2>
+  <p class="cohort">Derivation cohort · <b>n = 5,594</b> (live births <b>n = 4,063</b>)</p>
+  <div id="mine" class="hidden" style="margin:10px 0 6px">
+    <div class="ref" id="minehead" style="margin-bottom:6px; font-size:12.5px"></div>
+    <div class="mine-grid" id="minegrid"></div>
+  </div>
+  <div id="minehint" class="ref" style="margin:8px 0 6px; font-size:12.5px">Classify a patient above to see class-specific outcome rates here.</div>
+  <div class="tablewrap"><table class="hm" id="outtab"></table></div>
+  <p class="footnote">Cell shading is scaled within each row (darker = less favorable). Live birth uses the full class denominator; GDM, HDP, preterm birth and LGA are calculated among class live births. When a patient is classified, the corresponding class column is highlighted.</p>
+</div>
+
+<div class="card foot">
+  <b>Missing-data impact</b> (agreement with full-input classification in the model-development cohort): without 180-min values 90.3%; 0/120-min values only 79.4%; fasting values only 54.1%; glucose only 59.4% (unreliable — a strong warning is shown).
+</div>
+
+<footer class="declare">
+  <div class="drow" style="font-weight:700; color:#344653; font-size:13.5px">About this tool</div>
+  <div class="drow">Developed at <b>Shanghai First Maternity and Infant Hospital, School of Medicine, Tongji University</b>, Shanghai, China.</div>
+  <div class="drow"><b>Model.</b> Four-class Gaussian mixture model with diagonal covariance matrices, developed using preconception glucose and insulin measurements at 0, 30, 60, 120, and 180 minutes in a prospective cohort of 5,594 women.</div>
+  <div class="drow"><b>Handling of incomplete measurements.</b> Missing measurements are handled by marginalizing over unobserved variables in the fitted Gaussian mixture model rather than by imputation. Classification uncertainty may increase with fewer available measurements.</div>
+  <div class="drow"><b>Disclaimer.</b> For research use only. This tool is intended to support metabolic phenotyping and independent validation, not clinical diagnosis, individualized risk prediction, or treatment decisions. Classification based on incomplete OGTT data requires further validation.</div>
+  <div class="drow"><b>Source code and reproducibility.</b> <span class="lnk">GitHub</span> | <span class="lnk">Zenodo DOI</span></div>
+  <div class="drow ver">Version 1.0.0</div>
+</footer>
+
+</div>
+
+<script>
+// CORE-START
+const PARAMS = {"meta": {"features": ["GLU0_imputed", "GLU05_imputed", "GLU1_imputed", "GLU2_imputed", "GLU3_imputed", "INS0_imputed", "INS05_imputed", "INS1_imputed", "INS2_imputed", "INS3_imputed"], "insulin_cols": ["INS0_imputed", "INS05_imputed", "INS1_imputed", "INS2_imputed", "INS3_imputed"], "note": "winsorize -> fillna(median) -> log1p(INS) -> standardize -> diag-GMM K=4 posterior; missing coords marginalized", "source": "diagonal-covariance GMM (K=4) parameters"}, "winsor": {"GLU0_imputed": [3.8, 6.176249577742029], "GLU05_imputed": [4.812021640566307, 12.626853028921056], "GLU1_imputed": [3.9, 12.6], "GLU2_imputed": [3.6, 10.3], "GLU3_imputed": [2.3, 7.9], "INS0_imputed": [2.2495, 36.576500000000024], "INS05_imputed": [16.091899895756345, 284.8085000000003], "INS1_imputed": [15.3175, 292.14950000000056], "INS2_imputed": [11.136500000000002, 300.0], "INS3_imputed": [2.5785, 175.92788908125002]}, "fillna": {"GLU0_imputed": 4.8, "GLU05_imputed": 8.0, "GLU1_imputed": 7.6, "GLU2_imputed": 6.1, "GLU3_imputed": 4.9, "INS0_imputed": 7.53, "INS05_imputed": 61.43770080380245, "INS1_imputed": 65.295, "INS2_imputed": 50.185, "INS3_imputed": 23.27}, "scaler_mean": [4.852279890271488, 8.10009247975059, 7.697032530262051, 6.223485064191273, 4.868925873144601, 2.1629224243079026, 4.142429734448388, 4.193959545737793, 3.9596172495526627, 3.137428852316707], "scaler_scale": [0.4235479985488806, 1.4279037899726421, 1.8626072064618928, 1.3707017389457334, 1.1433234771679457, 0.44909711643010036, 0.5312922231219646, 0.5612687165695538, 0.6323345263813911, 0.7891978060438378], "weights": [0.30827437962078386, 0.24986166804448995, 0.28016697306652827, 0.161696979268198], "means": [[-0.30086132062975035, -0.6003018203388033, -0.7387826276259122, -0.7171015519071959, -0.3948244575414384, -0.6904065743935295, -0.5964773629534097, -0.8621512805254937, -0.993746432725557, -0.7427071613355991], [0.23471370701827066, 0.43716957636402315, 0.6832061317490632, 0.6972503164735172, 0.5862507336237585, -0.22731576042435556, -0.5129938719343433, -0.20189214808163589, 0.09611337491365539, 0.29354298223352765], [-0.1109427223884675, -0.11696864210184842, -0.2797616259650454, -0.3362034990003401, -0.3478854974735141, 0.2566620718227753, 0.49089239781095245, 0.3829257368866961, 0.17464247910020084, -0.06977183591803404], [0.4031266733050926, 0.6716050143571748, 0.8374967859549709, 0.8722551664742881, 0.4495984132918065, 1.2228052658187485, 1.0793297262213064, 1.2921769866130226, 1.443455921004295, 1.0832621307102126]], "variances": [[0.627267658853672, 0.5963147393535723, 0.5127308733289208, 0.3904624778680212, 0.6570068130337453, 0.5246784876145513, 0.7034339490225671, 0.5686785244643746, 0.34826079495822165, 0.6398644029672964], [1.447177388902239, 0.9694574185120678, 0.6470122217043954, 0.7215226107345287, 0.7334846652606094, 0.5369374928178514, 0.47729235216466415, 0.3426250468105631, 0.3134775471877388, 0.3797419789190653], [0.6213955975352253, 0.6039227391438575, 0.4535648846612617, 0.33981020937570333, 0.7299565560638607, 0.4718954131461466, 0.3908792278522964, 0.38953631724632926, 0.3119139248286951, 0.7248480572314739], [1.234077429784321, 1.0459846344375665, 0.8223745131396841, 1.047994527100956, 1.2935323024410141, 0.9387873575712674, 0.761086657089573, 0.4919771502445243, 0.46220335053977984, 0.7551102424089878]]};
+const DISPLAY = {"n": {"1": 1736, "2": 1378, "3": 1588, "4": 894}, "median_curves": {"1": {"glu": [4.7, 7.2, 6.2326351031898355, 5.2, 4.5], "ins": [5.345, 44.605000000000004, 40.05, 27.795, 12.690642119996749]}, "2": {"glu": [4.9, 8.6, 9.0, 7.2, 5.6], "ins": [7.015, 48.225, 59.815, 54.7523886243994, 29.05438619274965]}, "3": {"glu": [4.8, 7.9, 7.2, 5.8, 4.571589662565595], "ins": [8.88079272871189, 79.05941086903795, 80.12069114600419, 58.245000000000005, 23.0]}, "4": {"glu": [5.0, 9.0, 9.3, 7.3, 5.4], "ins": [13.905000000000001, 106.03, 132.68, 124.94, 56.82]}}, "ref_medians": {"1": {"Matsuda": 8.2, "IGI30": 15.96, "DI30": 132.2, "HOMA_IR": 1.12}, "2": {"Matsuda": 5.3, "IGI30": 10.73, "DI30": 57.6, "HOMA_IR": 1.51}, "3": {"Matsuda": 4.45, "IGI30": 23.3, "DI30": 103.3, "HOMA_IR": 1.89}, "4": {"Matsuda": 2.49, "IGI30": 23.72, "DI30": 57.2, "HOMA_IR": 3.12}}};
+const MISS = {"no 180-min (8 values)": {"agreement": 0.9033, "lowconf": 0.2459}, "glucose only (5 values)": {"agreement": 0.594, "lowconf": 0.8426}, "0/120 min only (G0,G2,I0,I2)": {"agreement": 0.7941, "lowconf": 0.5102}, "fasting only (G0,I0)": {"agreement": 0.5415, "lowconf": 0.9005}};
+const FEATS = PARAMS.meta.features;           // GLU x5 then INS x5
+const IS_INS = [false,false,false,false,false,true,true,true,true,true];
+const WB = FEATS.map(f => PARAMS.winsor[f]);
+const SM = PARAMS.scaler_mean, SS = PARAMS.scaler_scale;
+const W = PARAMS.weights, MU = PARAMS.means, VAR = PARAMS.variances;
+const LOG2PI = Math.log(2*Math.PI);
+
+function posterior(raw, keep){ // raw: array(10) numbers, keep: array(10) bool
+  const z = new Array(10);
+  for(let j=0;j<10;j++){
+    let v = Math.min(Math.max(raw[j], WB[j][0]), WB[j][1]);
+    if(IS_INS[j]) v = Math.log1p(v);
+    z[j] = (v - SM[j]) / SS[j];
+  }
+  const ll = new Array(4);
+  for(let k=0;k<4;k++){
+    let s = Math.log(W[k]);
+    for(let j=0;j<10;j++) if(keep[j]){
+      s += -0.5*(LOG2PI + Math.log(VAR[k][j]) + (z[j]-MU[k][j])*(z[j]-MU[k][j])/VAR[k][j]);
+    }
+    ll[k]=s;
+  }
+  const mx = Math.max(...ll);
+  const e = ll.map(v=>Math.exp(v-mx));
+  const tot = e.reduce((a,b)=>a+b,0);
+  return e.map(v=>v/tot);
+}
+// CORE-END
+
+const OUTCOMES = {"Live birth": [{"pct": 75.7, "n": 1313, "N": 1734}, {"pct": 70.3, "n": 969, "N": 1378}, {"pct": 73.7, "n": 1170, "N": 1588}, {"pct": 68.3, "n": 611, "N": 894}], "GDM": [{"pct": 9.7, "n": 127, "N": 1313}, {"pct": 21.9, "n": 212, "N": 969}, {"pct": 13.2, "n": 154, "N": 1170}, {"pct": 29.1, "n": 178, "N": 611}], "HDP": [{"pct": 3.6, "n": 47, "N": 1313}, {"pct": 6.6, "n": 64, "N": 969}, {"pct": 6.7, "n": 78, "N": 1170}, {"pct": 10.8, "n": 66, "N": 611}], "Preterm birth": [{"pct": 5.0, "n": 66, "N": 1313}, {"pct": 5.6, "n": 54, "N": 969}, {"pct": 6.6, "n": 77, "N": 1170}, {"pct": 7.9, "n": 48, "N": 611}], "LGA": [{"pct": 10.3, "n": 135, "N": 1313}, {"pct": 11.8, "n": 114, "N": 969}, {"pct": 11.2, "n": 131, "N": 1170}, {"pct": 11.6, "n": 71, "N": 611}]};
+const CLSHEX = ['#1F77B4','#FF7F0E','#2CA02C','#D62728'];
+const CLS = [
+ {c:'var(--t1)', name:'T1 · Low glucose exposure / adequate compensation',
+  desc:'Lowest overall glucose and insulin curves with the best insulin sensitivity (class-median Matsuda 8.2); lightest metabolic burden.'},
+ {c:'var(--t2)', name:'T2 · High glucose exposure / low disposition index (early secretory inadequacy)',
+  desc:'Elevated glucose with relatively inadequate insulin secretion (class-median IGI30 10.7; lowest-tier DI30 57.6); fragile early-phase β-cell compensation.'},
+ {c:'var(--t3)', name:'T3 · Hyperinsulinemic / compensated insulin resistance',
+  desc:'Pronounced insulin resistance compensated by high insulin secretion (class-median IGI30 23.3; preserved DI30 103.3); glucose largely maintained.'},
+ {c:'var(--t4)', name:'T4 · Severe glucose–insulin dysregulation',
+  desc:'Poorest insulin sensitivity (class-median Matsuda 2.5) with failed compensation (DI30 57.2); both glucose and insulin markedly elevated.'}
+];
+const IDS = ['g0','g30','g60','g120','g180','i0','i30','i60','i120','i180'];
+const TMIN = [0,30,60,120,180];
+
+function refreshBtn(){
+  let n = 0;
+  IDS.forEach(id=>{ if(document.getElementById(id).value.trim()!=='') n++; });
+  document.getElementById('runbtn').disabled = n < 2;
+}
+IDS.forEach(id=>document.getElementById(id).addEventListener('input', refreshBtn));
+refreshBtn();
+
+function loadExample(t){
+  const g = DISPLAY.median_curves[String(t>4?1:t)].glu, i = DISPLAY.median_curves[String(t>4?1:t)].ins;
+  IDS.forEach((id,j)=>{ document.getElementById(id).value = (t===5 && (j===4||j===9)) ? '' : (j<5? g[j]: i[j-5]).toFixed(1); });
+  refreshBtn();
+  run();
+}
+function clearAll(){
+  IDS.forEach(id=>document.getElementById(id).value='');
+  document.getElementById('result').classList.add('hidden');
+  buildOutcomes(-1);
+  buildMine(-1);
+  refreshBtn();
+}
+
+function fmt(x, d){ return x===null||x===undefined||!isFinite(x) ? '—' : x.toFixed(d===undefined?2:d); }
+
+function buildOutcomes(hl){
+  const rows = Object.keys(OUTCOMES);
+  let s = '<tr><th>Outcome</th>';
+  for(let c=0;c<4;c++){
+    s += '<th'+(c===hl?' class="hl" style="--hlc:'+CLSHEX[c]+'"':'')+'><span class="chip" style="background:'+CLSHEX[c]+'"></span>T'+(c+1)+'</th>';
+  }
+  s += '</tr>';
+  rows.forEach(name=>{
+    const cells = OUTCOMES[name];
+    const pcts = cells.map(x=>x.pct);
+    const lo = Math.min(...pcts), hi = Math.max(...pcts);
+    s += '<tr><td>'+name+'</td>';
+    cells.forEach((x,c)=>{
+      let norm = hi>lo ? (x.pct-lo)/(hi-lo) : 0;
+      if(name==='Live birth') norm = 1-norm;       // darker = less favorable
+      const a = (0.05 + 0.42*norm).toFixed(3);
+      s += '<td'+(c===hl?' class="hl" style="--hlc:'+CLSHEX[c]+';background:rgba(154,91,91,'+a+')"':' style="background:rgba(154,91,91,'+a+')"')+'>'+
+           '<b>'+x.pct.toFixed(1)+'%</b><span class="nn">'+x.n.toLocaleString()+'/'+x.N.toLocaleString()+'</span></td>';
+    });
+    s += '</tr>';
+  });
+  document.getElementById('outtab').innerHTML = s;
+}
+buildOutcomes(-1);
+
+function buildMine(k, maxP){
+  const box = document.getElementById('mine');
+  const hint = document.getElementById('minehint');
+  if(k<0){ box.classList.add('hidden'); hint.classList.remove('hidden'); return; }
+  box.classList.remove('hidden'); hint.classList.add('hidden');
+  document.getElementById('minehead').innerHTML =
+    'Patient class <b style="color:'+CLSHEX[k]+'">T'+(k+1)+'</b> (posterior '+(maxP*100).toFixed(0)+
+    '%) — observed outcome rates in the derivation cohort. Class-conditional cohort rates, not an individualized prediction.';
+  let s = '';
+  Object.keys(OUTCOMES).forEach(name=>{
+    const x = OUTCOMES[name][k];
+    s += '<div class="mine-cell" style="--hlc:'+CLSHEX[k]+'"><span>'+name+'</span><strong>'+
+         x.pct.toFixed(1)+'%</strong><small>'+x.n.toLocaleString()+'/'+x.N.toLocaleString()+'</small></div>';
+  });
+  document.getElementById('minegrid').innerHTML = s;
+}
+
+function run(){
+  const raw = [], keep = [];
+  let nG=0, nI=0, bad=false;
+  IDS.forEach((id,j)=>{
+    const s = document.getElementById(id).value.trim();
+    if(s===''){ raw.push(0); keep.push(false); }
+    else { const v=parseFloat(s); if(!isFinite(v)||v<0){bad=true;} raw.push(v); keep.push(true); if(j<5)nG++; else nI++; }
+  });
+  const nObs = nG+nI;
+  if(bad){ alert('Invalid input: non-negative numbers only.'); return; }
+  if(nObs<2){ alert('Please provide at least 2 values.'); return; }
+
+  const pr = posterior(raw, keep);
+  const k = pr.indexOf(Math.max(...pr));
+  const maxP = pr[k];
+
+  document.getElementById('result').classList.remove('hidden');
+  const bc = document.getElementById('bigclass');
+  bc.textContent = 'T'+(k+1); bc.style.background = CLS[k].c;
+  document.getElementById('clsname').textContent = CLS[k].name;
+  document.getElementById('clsdesc').textContent = CLS[k].desc;
+  document.getElementById('clsn').textContent = 'Class sizes in the model-development cohort: 1,734/1,378/1,588/894 (T1–T4). Class-typical medians: Matsuda '+
+     DISPLAY.ref_medians[String(k+1)].Matsuda + ', IGI30 ' + DISPLAY.ref_medians[String(k+1)].IGI30 +
+     ', DI30 ' + DISPLAY.ref_medians[String(k+1)].DI30 + ', HOMA-IR ' + DISPLAY.ref_medians[String(k+1)].HOMA_IR + '.';
+
+  let ph = '';
+  for(let c=0;c<4;c++){
+    ph += '<div class="probrow"><div class="lab" style="color:'+CLS[c].c+'">T'+(c+1)+'</div>'+
+          '<div class="probwrap"><div class="bar" style="width:'+(pr[c]*100).toFixed(1)+'%;background:'+CLS[c].c+'"></div></div>'+
+          '<div class="probnum">'+(pr[c]*100).toFixed(1)+'%</div></div>';
+  }
+  document.getElementById('probs').innerHTML = ph;
+
+  let w = '';
+  if(raw[0]>=7.0 && keep[0] || (keep[3] && raw[3]>11.1)){
+    w += '<div class="warn"><b>Outside the model training range:</b> individuals with fasting glucose ≥7.0 or 120-min glucose >11.1 mmol/L (diabetic range) were excluded at model fitting; interpret the classification with caution.</div>';
+  }
+  if(nI===0){
+    w += '<div class="warn"><b>No insulin values:</b> glucose-only input agrees with full-input classification in only ~59% of cases and is unreliable; add insulin measurements and reclassify.</div>';
+  } else if(nObs<=4){
+    w += '<div class="warn"><b>Very sparse input:</b> with only '+nObs+' values (e.g. fasting-only or 0/120-min-only), agreement with full-input classification is ~54–79%; add time points if possible.</div>';
+  } else if(maxP<0.8){
+    w += '<div class="info"><b>Low confidence:</b> max posterior probability '+(maxP*100).toFixed(0)+'% <80% — borderline between classes; interpret together with the clinical picture and the derived indices below.</div>';
+  }
+  if(keep[4]===false || keep[9]===false){ if(nI>0 && nObs>4 && maxP>=0.8){
+    w += '<div class="info">Missing 180-min values: ~90% agreement with full-input classification.</div>'; } }
+  document.getElementById('warnbox').innerHTML = w;
+
+  drawPlot(raw, keep);
+  fillIndices(raw, keep);
+  buildOutcomes(k);
+  buildMine(k, maxP);
+}
+
+function drawPlot(raw, keep){
+  const W1=430, H=210, padL=44, padR=8, padT=10, padB=30;
+  function panel(title, unit, series, pat, ymin, ymax, xlab){
+    const xs = TMIN.map((t,i)=> padL + i*(W1-padL-padR)/4);
+    const Y = v => padT + (ymax-v)/(ymax-ymin)*(H-padT-padB);
+    let s = '<svg width="'+W1+'" height="'+H+'" viewBox="0 0 '+W1+' '+H+'">';
+    s += '<rect x="0" y="0" width="'+W1+'" height="'+H+'" fill="#fff"/>';
+    for(let g=ymin; g<=ymax; g+=(ymax-ymin)/4){
+      s += '<line x1="'+padL+'" y1="'+Y(g)+'" x2="'+(W1-padR)+'" y2="'+Y(g)+'" stroke="#eee"/>'+
+           '<text x="'+(padL-5)+'" y="'+(Y(g)+4)+'" font-size="10" text-anchor="end" fill="#888">'+g.toFixed(0)+'</text>';
+    }
+    TMIN.forEach((t,i)=>{ s += '<text x="'+xs[i]+'" y="'+(H-10)+'" font-size="10" text-anchor="middle" fill="#888">'+t+'</text>'; });
+    s += '<text x="10" y="14" font-size="11" font-weight="600">'+title+' ('+unit+')</text>';
+    series.forEach((sr,c)=>{
+      const p = sr.map((v,i)=>[xs[i],Y(v)]);
+      s += '<polyline points="'+p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+
+           '" fill="none" stroke="'+CLS[c].c+'" stroke-width="1.6" stroke-dasharray="5,3" opacity="0.85"/>';
+    });
+    const pp = [];
+    pat.forEach((v,i)=>{ if(v!==null) pp.push([xs[i], Y(Math.min(Math.max(v,ymin),ymax))]); });
+    if(pp.length>1) s += '<polyline points="'+pp.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+'" fill="none" stroke="#111" stroke-width="2.4"/>';
+    pp.forEach(q=>{ s += '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="4" fill="#111"/>'; });
+    s += '<text x="'+(W1-padR)+'" y="'+(H-14)+'" font-size="9" text-anchor="end" fill="#aaa"></text>';
+    s += '</svg>';
+    return s;
+  }
+  const gs = [1,2,3,4].map(t=>DISPLAY.median_curves[String(t)].glu);
+  const is = [1,2,3,4].map(t=>DISPLAY.median_curves[String(t)].ins);
+  const pg = raw.slice(0,5).map((v,j)=> keep[j]? v : null);
+  const pi = raw.slice(5,10).map((v,j)=> keep[j+5]? v : null);
+  document.getElementById('plot').innerHTML =
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+    panel('Glucose','mmol/L', gs, pg, 3, 12)+
+    panel('Insulin','µIU/mL', is, pi, 0, 160)+'</div>';
+}
+
+function fillIndices(raw, keep){
+  const has = (...js) => js.every(j=>keep[j]);
+  const G = j=>raw[j], I = j=>raw[j+5];
+  const MG = 18.0182;
+  const rows = [];
+  function add(name, val, d, note){ rows.push('<tr><td>'+name+'</td><td class="v">'+(val===null?'<span class="ref">—</span>':fmt(val,d))+'</td><td class="ref">'+note+'</td></tr>'); }
+
+  let homaIR=null, homaB=null, quicki=null, matsuda=null, igi30=null, di30=null, aucG=null, aucI=null, issi2=null;
+  if(has(0,5)){
+    homaIR = G(0)*I(0)/22.5;
+    homaB = (G(0)>3.5)? 20*I(0)/(G(0)-3.5) : null;
+    quicki = 1/(Math.log10(I(0))+Math.log10(G(0)*MG));
+  }
+  const m4 = has(0,1,2,3,5,6,7,8);
+  if(m4){
+    const meanG = (G(0)+G(1)+G(2)+G(3))/4, meanI=(I(0)+I(1)+I(2)+I(3))/4;
+    matsuda = 10000/Math.sqrt(G(0)*MG*I(0)*meanG*MG*meanI);
+    aucG = ((G(0)+G(1))/2*30 + (G(1)+G(2))/2*30 + (G(2)+G(3))/2*60)/60;
+    aucI = ((I(0)+I(1))/2*30 + (I(1)+I(2))/2*30 + (I(2)+I(3))/2*60)/60;
+  }
+  if(has(0,1,5,6) && (G(1)-G(0))>0){
+    igi30 = (I(1)-I(0))/(G(1)-G(0));
+  }
+  if(matsuda!==null && igi30!==null) di30 = matsuda*igi30;
+  if(matsuda!==null && aucG!==null) issi2 = (aucI/aucG)*matsuda;
+
+  add('HOMA-IR', homaIR, 2, 'G0×I0/22.5; insulin resistance, higher = worse');
+  add('HOMA-B', homaB, 1, '20×I0/(G0−3.5); basal β-cell function'+(has(0,5)&&G(0)<=3.5?' (not computable when G0≤3.5)':''));
+  add('QUICKI', quicki, 3, '1/[log I0 + log G0(mg/dL)]; sensitivity, higher = better');
+  add('Matsuda index', matsuda, 2, '0–120 min composite sensitivity; higher = better');
+  add('IGI30', igi30, 1, '(I30−I0)/(G30−G0); early-phase secretion'+(has(0,1,5,6)&&(G(1)-G(0))<=0?' (not computable when G30≤G0)':''));
+  add('DI30 (disposition index)', di30, 1, 'Matsuda × IGI30; overall compensation, higher = better');
+  add('ISSI-2', issi2, 1, '(AUC insulin / AUC glucose) × Matsuda; whole-OGTT compensation');
+  add('Glucose AUC (mmol/L·h)', aucG, 2, '0–120 min trapezoid, ÷60');
+  add('Insulin AUC ((µIU/mL)·h)', aucI, 1, '0–120 min trapezoid, ÷60');
+
+  // peak times over provided points
+  let gpk=null, ipk=null;
+  const gvals = TMIN.map((t,j)=> keep[j]? [raw[j],t]:null).filter(Boolean);
+  const ivals = TMIN.map((t,j)=> keep[j+5]? [raw[j+5],t]:null).filter(Boolean);
+  if(gvals.length) gpk = gvals.reduce((a,b)=> b[0]>a[0]?b:a)[1];
+  if(ivals.length) ipk = ivals.reduce((a,b)=> b[0]>a[0]?b:a)[1];
+  add('Glucose peak time (min)', gpk, 0, 'max over provided time points (earliest on ties)');
+  add('Insulin peak time (min)', ipk, 0, 'same rule');
+  add('3-h glucose return (G180−G0)', has(0,4)? G(4)-G(0):null, 2, 'negative = below fasting at 3 h');
+  document.getElementById('idxbody').innerHTML = rows.join('');
+}
+</script>
+</body>
+</html>
